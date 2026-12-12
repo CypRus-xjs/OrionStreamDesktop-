@@ -59,6 +59,15 @@ fun fractionToMs(fraction: Float, durationMs: Long): Long {
     return (fraction.coerceIn(0f, 1f) * durationMs).toLong()
 }
 
+/**
+ * Start point for a relative seek. While a seek is in flight the clock still
+ * reports the OLD position, so a burst of arrow presses would all compute the
+ * same target and the playhead would barely move. Chain from the pending
+ * target instead.
+ */
+fun seekBaseMs(currentMs: Long, pendingMs: Long, isSeeking: Boolean): Long =
+    if (isSeeking && pendingMs >= 0L) pendingMs else currentMs
+
 fun msToFraction(timeMs: Long, durationMs: Long): Float {
     if (durationMs <= 0) return 0f
     return (timeMs.toFloat() / durationMs).coerceIn(0f, 1f)
@@ -1154,7 +1163,8 @@ object DesktopPlayer {
     }
 
     fun seekRelative(deltaSeconds: Long) {
-        val targetMs = computeSeekTargetMs(currentTimeMs, deltaSeconds * 1000L, totalDurationMs)
+        val baseMs = seekBaseMs(currentTimeMs, pendingSeekMs, isSeeking)
+        val targetMs = computeSeekTargetMs(baseMs, deltaSeconds * 1000L, totalDurationMs)
         if (activePlayer() != null) {
             requestSeek(targetMs)
         } else {

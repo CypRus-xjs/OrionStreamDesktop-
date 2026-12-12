@@ -81,17 +81,9 @@ fun PlayerSeekBar(
     onScrub: (Float) -> Unit = {},
     onCommit: (Float) -> Unit
 ) {
-    var trackWidthPx by remember { mutableStateOf(0) }
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     var dragging by remember { mutableStateOf(false) }
-
-    val thumbPx = with(LocalDensity.current) { thumbRadius.toPx() }
-    fun fractionAt(x: Float): Float {
-        val usable = trackWidthPx - thumbPx * 2f
-        if (usable <= 0f) return 0f
-        return ((x - thumbPx) / usable).coerceIn(0f, 1f)
-    }
 
     val clamped = progress.coerceIn(0f, 1f)
 
@@ -99,15 +91,22 @@ fun PlayerSeekBar(
         modifier = modifier
             .fillMaxWidth()
             .height(18.dp)
-            .onSizeChanged { trackWidthPx = it.width }
             .hoverable(interactionSource, enabled = enabled)
             // One gesture loop for tap and drag. Two competing detectors used
             // to fight over the same press: the drag detector reported a
             // cancel on a plain click and committed the value it captured when
             // the bar was laid out (the start of the stream), so clicking the
             // rail restarted playback from 0:00 instead of seeking.
-            .pointerInput(trackWidthPx, enabled) {
+            .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
+                // Map from THIS widget's measured width, never a remembered
+                // value: a stale width made a right-side click land far left.
+                val thumb = thumbRadius.toPx()
+                fun fractionAt(x: Float): Float {
+                    val usable = size.width - thumb * 2f
+                    if (usable <= 0f) return 0f
+                    return ((x - thumb) / usable).coerceIn(0f, 1f)
+                }
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()

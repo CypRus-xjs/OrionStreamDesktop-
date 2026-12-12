@@ -75,6 +75,7 @@ import com.lagradost.cloudstream4.playback.DesktopPlayer
 import com.lagradost.cloudstream4.playback.PlayerArtworkAccent
 import com.lagradost.cloudstream4.playback.PlayerTrack
 import com.lagradost.cloudstream4.playback.computeSeekTargetMs
+import com.lagradost.cloudstream4.playback.seekBaseMs
 import com.lagradost.cloudstream4.playback.describeVideoStarvation
 import com.lagradost.cloudstream4.playback.encodeMediaUrlForVlc
 import com.lagradost.cloudstream4.playback.mediaUrlLogLabel
@@ -484,6 +485,17 @@ class DesktopAppUnitTests {
         // Unknown duration: clamp at zero only.
         assertEquals(70_000L, computeSeekTargetMs(60_000L, 10_000L, 0L))
         assertEquals(0L, computeSeekTargetMs(5_000L, -10_000L, 0L))
+    }
+
+    @Test
+    fun testSeekBaseChainsThroughPendingSeek() {
+        // Idle: relative seeks start from the reported clock.
+        assertEquals(60_000L, seekBaseMs(60_000L, -1L, false))
+        // A seek is in flight: chain from the target, not the stale clock, so
+        // repeated arrow presses keep adding up.
+        assertEquals(90_000L, seekBaseMs(60_000L, 90_000L, true))
+        // No pending target while seeking (unknown): fall back to the clock.
+        assertEquals(60_000L, seekBaseMs(60_000L, -1L, true))
     }
 
     @Test

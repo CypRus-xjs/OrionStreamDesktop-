@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -167,6 +168,8 @@ fun PlayerScreen(
     isFullscreen: Boolean = false,
     /** False keeps the page-embedded player's bar on screen. */
     autoHideControls: Boolean = true,
+    /** True docks the Up next card below the video, as in the preview. */
+    embedded: Boolean = false,
     onToggleFullscreen: () -> Unit = {},
     onForceExitFullscreen: () -> Unit = {},
     onPlayerBack: () -> Unit = {},
@@ -563,9 +566,13 @@ fun PlayerScreen(
         }
     }
 
+    // Column, not a bare Box: the Up next card gets its own row under the
+    // video instead of floating over the bottom-right corner.
+    Column(modifier = modifier.fillMaxSize().background(Color.Black)) col@{ 
     Box(
-        modifier = modifier
-            .fillMaxSize()
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
             .background(Color.Black)
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -703,7 +710,7 @@ fun PlayerScreen(
         }
 
         // Overlay Controls
-        AnimatedVisibility(
+        this@col.AnimatedVisibility(
             visible = controlsVisible,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -960,7 +967,7 @@ fun PlayerScreen(
             skipRange, DesktopPlayer.currentTimeMs,
             DesktopPlayer.totalDurationMs, skipUsedKinds
         )
-        AnimatedVisibility(
+        this@col.AnimatedVisibility(
             visible = skipButton != null && skipRange != null,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -1071,91 +1078,99 @@ fun PlayerScreen(
     val countingDown = autoAdvanceSeconds > 0
 
     if (offerNextEpisode) {
-        Box(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp),
-            contentAlignment = Alignment.BottomEnd
+        // Full-width strip under the video, as in the design preview.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0x0AFFFFFF))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Surface(
-                color = Color(0xF20B0B12),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+            Box(
+                modifier = Modifier
+                    .width(92.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color(0xFF141A28))
             ) {
-                Column(
-                    modifier = Modifier.widthIn(max = 340.dp).padding(horizontal = 18.dp, vertical = 16.dp)
+                if (!posterUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = posterUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = nextEpisodeError
+                        ?: when {
+                            nextEpisodeLoading -> "Up next · finding a source…"
+                            nextEpisodeDestination?.episodeTitle != null ->
+                                "Up next · ${nextEpisodeDestination?.episodeTitle}"
+                            else -> "Up next · the next episode"
+                        },
+                    color = if (nextEpisodeError != null) Color(0xFFF59E0B) else Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = when {
+                        countingDown -> "Starts in ${autoAdvanceSeconds}s"
+                        nextEpisodeLoading -> "Resolving mirrors"
+                        else -> "Ready to play"
+                    },
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = 11.5.sp
+                )
+            }
+            if (countingDown) {
+                Text(
+                    text = "Cancel",
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable { autoAdvanceCancelled = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+            if (nextEpisodeLoading) {
+                CircularProgressIndicator(
+                    color = playerAccentColor,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+                        .focusable()
+                        .clickable { playNextEpisode() }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = "UP NEXT",
-                        color = Color.White.copy(alpha = 0.55f),
-                        fontSize = 10.sp,
+                        text = if (nextEpisodeError != null) "Try again" else "▶ Play now",
+                        color = Color.White,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = nextEpisodeError
-                            ?: when {
-                                nextEpisodeLoading -> "Preparing the next episode…"
-                                nextEpisodeDestination != null ->
-                                    "Up next: ${nextEpisodeDestination?.episodeTitle ?: "the next episode"}"
-                                else -> "The next episode is ready to play."
-                            },
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp
-                    )
-                    if (countingDown) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Starting in ${autoAdvanceSeconds}s",
-                            color = playerAccentColor,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (nextEpisodeLoading) {
-                            CircularProgressIndicator(
-                                color = playerAccentColor,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text("Finding a source…", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(Color.White)
-                                    .focusable()
-                                    .clickable { playNextEpisode() }
-                                    .padding(horizontal = 18.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = if (nextEpisodeError != null) "Try again" else "Next Episode ▶",
-                                    color = Color.Black,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            if (countingDown) {
-                                Text(
-                                    text = "Cancel",
-                                    color = Color.White.copy(alpha = 0.75f),
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .clickable { autoAdvanceCancelled = true }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
-                    }
                 }
             }
         }
+    }
+
     }
 
     // Episode sidebar: a right-hand sheet over the video, listing every

@@ -37,6 +37,7 @@ import com.lagradost.cloudstream4.ui.theme.ShiopaStyle
 private fun PlayerRoute(
     dest: NavDestination.Player,
     isFullscreen: Boolean,
+    embedded: Boolean,
     onToggleFullscreen: () -> Unit,
     onForceExitFullscreen: () -> Unit,
     onPlayerBack: () -> Unit
@@ -61,7 +62,8 @@ private fun PlayerRoute(
         absoluteEpisodeIndex = dest.absoluteEpisodeIndex,
         hasNextEpisode = dest.hasNextEpisode,
         isFullscreen = isFullscreen,
-        autoHideControls = isFullscreen,
+        autoHideControls = !embedded,
+        embedded = embedded,
         onToggleFullscreen = onToggleFullscreen,
         onForceExitFullscreen = onForceExitFullscreen,
         onPlayerBack = onPlayerBack
@@ -97,6 +99,7 @@ fun DesktopShell(
             PlayerRoute(
                 dest = currentDest,
                 isFullscreen = true,
+                embedded = false,
                 onToggleFullscreen = onToggleFullscreen,
                 onForceExitFullscreen = onForceExitFullscreen,
                 onPlayerBack = onPlayerBack
@@ -166,6 +169,7 @@ fun DesktopShell(
                                 PlayerRoute(
                                     dest = currentDest,
                                     isFullscreen = false,
+                                    embedded = true,
                                     onToggleFullscreen = onToggleFullscreen,
                                     onForceExitFullscreen = onForceExitFullscreen,
                                     onPlayerBack = onPlayerBack

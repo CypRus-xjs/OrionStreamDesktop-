@@ -96,8 +96,8 @@ import com.lagradost.cloudstream4.navigation.NavigationManager
 import com.lagradost.cloudstream4.navigation.PlaybackSource
 import com.lagradost.cloudstream4.navigation.handleSourceListKey
 import com.lagradost.cloudstream4.navigation.sortPlaybackSources
+import com.lagradost.cloudstream4.ui.components.PlayerCenterPlayButton
 import com.lagradost.cloudstream4.ui.components.PlayerControlBar
-import com.lagradost.cloudstream4.ui.components.PlayerTransportCluster
 import com.lagradost.cloudstream4.ui.components.ShiopaIcon
 import com.lagradost.cloudstream4.ui.theme.ShiopaStyle
 import com.lagradost.cloudstream4.playback.DesktopPlayer
@@ -725,16 +725,17 @@ fun PlayerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.2f))
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x99080A10))
+                                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
                                 .clickable { onPlayerBack() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("←", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("‹", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(14.dp))
 
                         Column(
                             modifier = Modifier.weight(1f).padding(end = 16.dp)
@@ -748,14 +749,62 @@ fun PlayerScreen(
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
-                            if (!episodeTitle.isNullOrBlank()) {
+                            val episodeLine = buildString {
+                                if (seasonIndex != null) append("Season $seasonIndex")
+                                if (episodeIndex != null) {
+                                    if (isNotEmpty()) append(" · ")
+                                    append("Episode $episodeIndex")
+                                }
+                                if (!episodeTitle.isNullOrBlank()) {
+                                    if (isNotEmpty()) append(" · ")
+                                    append(episodeTitle)
+                                }
+                            }
+                            if (episodeLine.isNotBlank()) {
                                 Text(
-                                    text = episodeTitle,
+                                    text = episodeLine,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        color = Color.White.copy(alpha = 0.8f)
+                                        color = Color.White.copy(alpha = 0.72f)
                                     ),
                                     maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // Real stream facts only: the playing mirror's quality and
+                        // whether a subtitle track is on.
+                        val playingQuality = sources
+                            .firstOrNull { it.url == DesktopPlayer.currentMediaUrl }?.quality
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(end = 12.dp)
+                        ) {
+                            if (playingQuality != null && playingQuality > 0) {
+                                Text(
+                                    text = if (playingQuality >= 2160) "4K" else "${playingQuality}p",
+                                    fontSize = 10.5.sp,
+                                    letterSpacing = 0.6.sp,
+                                    color = Color(0xFFA9FFF5),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color(0xA604080C))
+                                        .border(1.dp, ShiopaStyle.AccentMain.copy(alpha = 0.4f), RoundedCornerShape(7.dp))
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                )
+                            }
+                            if (DesktopPlayer.selectedSubtitleTrackId != -1) {
+                                Text(
+                                    text = "CC",
+                                    fontSize = 10.5.sp,
+                                    letterSpacing = 0.6.sp,
+                                    color = Color(0xFFCDD3E2),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(Color(0xA604080C))
+                                        .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(7.dp))
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -783,18 +832,12 @@ fun PlayerScreen(
                     }
                 }
 
-                // Center transport cluster in a frosted pill for clear hierarchy
-                PlayerTransportCluster(
+                // One centre ring, as in the preview. Skip steps live on the
+                // control bar; this is the single large play target.
+                PlayerCenterPlayButton(
                     accent = playerAccentColor,
                     isPlaying = DesktopPlayer.isPlaying,
-                    seekSeconds = DesktopStorage.settings.defaultSeekSeconds,
-                    onPlayPause = { DesktopPlayer.togglePlay() },
-                    onSeekBack = {
-                        DesktopPlayer.seekRelative(-DesktopStorage.settings.defaultSeekSeconds.toLong())
-                    },
-                    onSeekForward = {
-                        DesktopPlayer.seekRelative(DesktopStorage.settings.defaultSeekSeconds.toLong())
-                    },
+                    onClick = { DesktopPlayer.togglePlay() },
                     modifier = Modifier.align(Alignment.Center)
                 )
 
@@ -885,6 +928,13 @@ fun PlayerScreen(
                             onSubtitles = { showSubtitleDialog = true },
                             onSource = { showSourceDialog = true },
                             onToggleFullscreen = onToggleFullscreen,
+                            seekSeconds = DesktopStorage.settings.defaultSeekSeconds,
+                            onSeekBack = {
+                                DesktopPlayer.seekRelative(-DesktopStorage.settings.defaultSeekSeconds.toLong())
+                            },
+                            onSeekForward = {
+                                DesktopPlayer.seekRelative(DesktopStorage.settings.defaultSeekSeconds.toLong())
+                            },
                             showEpisodes = episodeIndex != null,
                             episodesActive = showEpisodeSidebar,
                             onEpisodes = { showEpisodeSidebar = !showEpisodeSidebar },

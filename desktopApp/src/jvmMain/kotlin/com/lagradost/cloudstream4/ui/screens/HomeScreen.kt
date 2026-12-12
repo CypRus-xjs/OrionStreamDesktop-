@@ -773,7 +773,7 @@ private fun FeaturedHero(
     }
     val rating = item.score?.toDouble(10)
     val typeName = item.type?.name?.let(::displayMediaType)
-    val titleSize = if (compact) 32.sp else 38.sp
+    val titleSize = if (compact) 32.sp else 44.sp
 
     Box(
         modifier = modifier
@@ -830,53 +830,6 @@ private fun FeaturedHero(
                         .background(ShiopaStyle.HeroGradient)
                 )
 
-                // Leave a separate strip for the carousel dots so the
-                // controls never sit on top of the poster artwork.
-                val posterBottomInset = if (slideCount > 1) 64.dp else 14.dp
-                val posterHeight = maxOf(120.dp, height - 14.dp - posterBottomInset)
-                val posterWidth = posterHeight * (2f / 3f)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(
-                            start = 12.dp,
-                            top = 14.dp,
-                            end = 20.dp,
-                            bottom = posterBottomInset
-                        )
-                        .width(posterWidth)
-                        .fillMaxHeight()
-                        .clip(ShiopaStyle.CornerLg)
-                        .border(1.dp, ShiopaStyle.GlassBorder, ShiopaStyle.CornerLg)
-                        .background(ShiopaStyle.CardBackground)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(ShiopaStyle.SurfaceCard, ShiopaStyle.Sidebar)
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = current.name.trim().take(2).uppercase(),
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ShiopaStyle.TextPrimary.copy(alpha = 0.5f)
-                        )
-                    }
-                    if (!current.posterUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = current.posterUrl,
-                            contentDescription = "${current.name} poster",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -922,7 +875,7 @@ private fun FeaturedHero(
                     Text(
                         text = current.name,
                         fontSize = titleSize,
-                        lineHeight = if (compact) 38.sp else 44.sp,
+                        lineHeight = if (compact) 38.sp else 50.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.4).sp,
                         color = ShiopaStyle.TextPrimary,
@@ -986,16 +939,16 @@ private fun FeaturedHero(
                             icon = ShiopaIcon.Play
                         )
                         ShiopaButton(
-                            label = "Details",
-                            onClick = onDetailsClick,
-                            tone = ShiopaButtonTone.Secondary
-                        )
-                        ShiopaButton(
                             label = if (bookmarked) "In watchlist" else "Watchlist",
                             onClick = onToggleWatchlist,
                             tone = ShiopaButtonTone.Secondary,
                             icon = if (bookmarked) ShiopaIcon.Check else ShiopaIcon.Plus,
                             selected = bookmarked
+                        )
+                        ShiopaButton(
+                            label = "Details",
+                            onClick = onDetailsClick,
+                            tone = ShiopaButtonTone.Secondary
                         )
                     }
                 }

@@ -3,6 +3,7 @@ package com.lagradost.cloudstream4.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -178,6 +179,47 @@ fun PlayerSeekBar(
                 center = Offset(left + filled, centerY)
             )
         }
+    }
+}
+
+/**
+ * Centre play/pause ring, as in the design preview: one large disc over the
+ * video with a soft outer ring, nothing else beside it.
+ */
+@Composable
+fun PlayerCenterPlayButton(
+    accent: Color,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    Box(
+        modifier = modifier
+            .size(74.dp)
+            .clip(CircleShape)
+            .background(Color(0x8C0A0E14))
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = if (hovered) 0.38f else 0.22f),
+                shape = CircleShape
+            )
+            .border(
+                width = 10.dp,
+                color = Color.White.copy(alpha = if (hovered) 0.07f else 0.04f),
+                shape = CircleShape
+            )
+            .hoverable(interactionSource)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        ShiopaIcon(
+            icon = if (isPlaying) ShiopaIcon.Pause else ShiopaIcon.Play,
+            size = 24.dp,
+            tint = Color.White,
+            strokeWidth = 0.dp
+        )
     }
 }
 
@@ -377,6 +419,9 @@ fun PlayerControlBar(
     onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier,
     seekEnabled: Boolean = true,
+    seekSeconds: Int? = null,
+    onSeekBack: () -> Unit = {},
+    onSeekForward: () -> Unit = {},
     showEpisodes: Boolean = false,
     episodesActive: Boolean = false,
     onEpisodes: () -> Unit = {},
@@ -429,6 +474,18 @@ fun PlayerControlBar(
                             onClick = onTogglePlay,
                             accent = accent
                         )
+                        if (seekSeconds != null) {
+                            PlayerIconButton(
+                                icon = ShiopaIcon.SeekBack,
+                                onClick = onSeekBack,
+                                accent = accent
+                            )
+                            PlayerIconButton(
+                                icon = ShiopaIcon.SeekForward,
+                                onClick = onSeekForward,
+                                accent = accent
+                            )
+                        }
                         PlayerIconButton(
                             icon = if (muted) ShiopaIcon.VolumeMute else ShiopaIcon.Volume,
                             onClick = onToggleMute,

@@ -1,11 +1,21 @@
 package com.lagradost.cloudstream4.ui.screens
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import com.lagradost.cloudstream4.ui.components.ShiopaIcon
+import com.lagradost.cloudstream4.ui.components.displayMediaType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -395,17 +405,20 @@ fun MediaDetailsScreen(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize().screenScrim()) {
-        val isNarrow = maxWidth < 768.dp
+        val isNarrow = maxWidth < 900.dp
+        val pageInset = if (isNarrow) 20.dp else 44.dp
+        val wideFacts = maxWidth >= 1180.dp
+        var detailsTab by remember(title) { mutableIntStateOf(0) }
+        val hasEpisodes = episodes.isNotEmpty()
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            // Edge-to-Edge Shiopa Cinematic Hero Header
+            // 1. Backdrop hero: full-bleed art with the title facts on a veil.
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isNarrow) 460.dp else 420.dp)
+                        .height(if (isNarrow) 210.dp else 300.dp)
                 ) {
-                    // Edge-to-Edge Backdrop
                     if (!poster.isNullOrBlank()) {
                         AsyncImage(
                             model = poster,
@@ -413,254 +426,365 @@ fun MediaDetailsScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(ShiopaStyle.SurfaceRaised, ShiopaStyle.CanvasBlack)
+                                    )
+                                )
+                        )
                     }
-
-                    // Multi-layer ambient gradient overlay fading into CanvasBlack
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
-                                        Color(0x70090A10),
-                                        Color(0xB0090A10),
-                                        Color(0xF5090A10),
+                                        Color(0x33070A0F),
+                                        Color(0xA6070A0F),
                                         ShiopaStyle.CanvasBlack
                                     )
                                 )
                             )
                     )
-
-                    // Horizontal gradient for text contrast
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0xCC090A10),
-                                        Color(0x77090A10),
-                                        Color.Transparent
-                                    )
+                                    listOf(Color(0xC2070A0F), Color(0x4D070A0F), Color.Transparent)
                                 )
                             )
                     )
 
-                    // Header Content
-                    if (isNarrow) {
-                        // Narrow / Mobile stack
-                        Column(
+                    // Badges sit on the veil, as in the preview.
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = pageInset, end = pageInset, bottom = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DetailChip(
+                            text = "● $apiName",
+                            color = Color(0xFFA78BFA),
+                            border = ShiopaStyle.AccentPurple.copy(alpha = 0.35f),
+                            background = ShiopaStyle.AccentPurple.copy(alpha = 0.14f)
+                        )
+                        val typeLabel = item.type?.name?.let(::displayMediaType)
+                        if (!typeLabel.isNullOrBlank()) DetailChip(text = typeLabel)
+                        if (year != null && year > 0) DetailChip(text = year.toString())
+                        if (duration != null && duration > 0) DetailChip(text = "${duration}m")
+                    }
+                }
+            }
+
+            // 2. Poster column + title column, side by side.
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = pageInset, end = pageInset, top = 18.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.width(if (isNarrow) 132.dp else 224.dp)) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(ShiopaSpacing.Xl),
-                            verticalArrangement = Arrangement.Bottom
+                                .fillMaxWidth()
+                                .aspectRatio(2f / 3f)
+                                .shadow(20.dp, RoundedCornerShape(20.dp))
+                                .clip(RoundedCornerShape(20.dp))
+                                .border(1.dp, ShiopaStyle.GlassBorder, RoundedCornerShape(20.dp))
+                                .background(ShiopaStyle.CardBackground)
                         ) {
-                            DetailsMetadataHeader(
-                                title = title,
-                                year = year,
-                                rating = rating,
-                                duration = duration,
-                                apiName = apiName,
-                                onPlayClick = {
-                                    if (episodes.isNotEmpty()) {
-                                        startResolvingLinks(episodes.firstOrNull())
-                                    } else {
-                                        startResolvingLinks()
-                                    }
-                                },
-                                bookmarkStatus = bookmarkStatus,
-                                onBookmarkChange = { status ->
-                                    bookmarkStatus = status
-                                    if (status != null) {
-                                        DesktopStorage.saveBookmark(
-                                            BookmarkItem(
-                                                url = url,
-                                                apiName = apiName,
-                                                title = title,
-                                                posterUrl = poster,
-                                                year = year,
-                                                status = status
-                                            )
-                                        )
-                                        NotificationService.success("Added to ${status.name.replace("_", " ")}")
-                                    } else {
-                                        DesktopStorage.removeBookmark(url, apiName)
-                                        NotificationService.info("Removed from Watchlist")
-                                    }
-                                }
-                            )
+                            if (!poster.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = poster,
+                                    contentDescription = "$title poster",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
-                    } else {
-                        // Desktop side-by-side poster and metadata
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
                         Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = ShiopaSpacing.PageInsetWide, vertical = ShiopaSpacing.Xxl),
-                            verticalAlignment = Alignment.Bottom
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Rounded Poster Card
-                            Surface(
+                            Box(
                                 modifier = Modifier
-                                    .width(200.dp)
-                                    .height(290.dp)
-                                    .border(1.dp, ShiopaStyle.GlassBorder, ShiopaStyle.CornerLg),
-                                shape = ShiopaStyle.CornerLg,
-                                color = ShiopaStyle.SurfaceCard
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(ShiopaStyle.CornerMd)
+                                    .background(ShiopaStyle.AccentGradient)
+                                    .clickable {
+                                        if (hasEpisodes) {
+                                            startResolvingLinks(episodes.firstOrNull())
+                                        } else {
+                                            startResolvingLinks()
+                                        }
+                                    }
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                                contentAlignment = Alignment.Center
                             ) {
-                                if (!poster.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = poster,
-                                        contentDescription = title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("▶", fontSize = 12.sp, color = ShiopaStyle.TextOnAccent)
+                                    Spacer(modifier = Modifier.width(7.dp))
+                                    Text(
+                                        "Play",
+                                        color = ShiopaStyle.TextOnAccent,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.width(36.dp))
-
-                            // Metadata & Action Buttons
-                            DetailsMetadataHeader(
-                                title = title,
-                                year = year,
-                                rating = rating,
-                                duration = duration,
-                                apiName = apiName,
-                                onPlayClick = {
-                                    if (episodes.isNotEmpty()) {
+                            var showBookmarkMenu by remember { mutableStateOf(false) }
+                            Box {
+                                DetailIconAction(
+                                    glyph = "＋",
+                                    icon = if (bookmarkStatus != null) ShiopaIcon.Check else ShiopaIcon.Plus,
+                                    onClick = { showBookmarkMenu = true }
+                                )
+                                DropdownMenu(
+                                    expanded = showBookmarkMenu,
+                                    onDismissRequest = { showBookmarkMenu = false }
+                                ) {
+                                    for (status in BookmarkStatus.values()) {
+                                        DropdownMenuItem(
+                                            text = { Text(status.name.replace("_", " ")) },
+                                            onClick = {
+                                                bookmarkStatus = status
+                                                DesktopStorage.saveBookmark(
+                                                    BookmarkItem(
+                                                        url = url,
+                                                        apiName = apiName,
+                                                        title = title,
+                                                        posterUrl = poster,
+                                                        year = year,
+                                                        status = status
+                                                    )
+                                                )
+                                                NotificationService.success("Added to ${status.name.replace("_", " ")}")
+                                                showBookmarkMenu = false
+                                            }
+                                        )
+                                    }
+                                    if (bookmarkStatus != null) {
+                                        DropdownMenuItem(
+                                            text = { Text("Remove from List", color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                bookmarkStatus = null
+                                                DesktopStorage.removeBookmark(url, apiName)
+                                                NotificationService.info("Removed from Watchlist")
+                                                showBookmarkMenu = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            DetailIconAction(
+                                glyph = "↓",
+                                icon = ShiopaIcon.Downloads,
+                                onClick = {
+                                    if (hasEpisodes) {
                                         startResolvingLinks(episodes.firstOrNull())
                                     } else {
                                         startResolvingLinks()
                                     }
-                                },
-                                bookmarkStatus = bookmarkStatus,
-                                onBookmarkChange = { status ->
-                                    bookmarkStatus = status
-                                    if (status != null) {
-                                        DesktopStorage.saveBookmark(
-                                            BookmarkItem(
-                                                url = url,
-                                                apiName = apiName,
-                                                title = title,
-                                                posterUrl = poster,
-                                                year = year,
-                                                status = status
-                                            )
-                                        )
-                                        NotificationService.success("Added to ${status.name.replace("_", " ")}")
-                                    } else {
-                                        DesktopStorage.removeBookmark(url, apiName)
-                                        NotificationService.info("Removed from Watchlist")
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
+                                }
                             )
                         }
-                    }
-                }
-            }
 
-            // Synopsis Card
-            if (!plot.isNullOrBlank()) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = if (isNarrow) 20.dp else 48.dp, vertical = 12.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(ShiopaStyle.GlassSurface)
-                            .border(1.dp, ShiopaStyle.GlassBorder, RoundedCornerShape(16.dp))
-                            .padding(22.dp)
-                    ) {
-                        Column {
-                            Text(
-                                text = "Synopsis",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = Color.White
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = plot,
-                                fontSize = 13.5.sp,
-                                color = Color(0xFFD4D4E2),
-                                lineHeight = 22.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            // TV Series Episodes Section
-            if (episodes.isNotEmpty()) {
-                item {
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = if (isNarrow) 20.dp else 48.dp,
-                            vertical = 16.dp
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Source: $apiName",
+                            fontSize = 11.sp,
+                            color = ShiopaStyle.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Episodes (${episodes.size})",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                                color = Color.White
-                            )
+                    }
 
-                            // Season selector chips
-                            if (availableSeasons.size > 1) {
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(ShiopaSpacing.Sm)) {
-                                    items(availableSeasons) { seasonNum ->
-                                        val isSelected = seasonNum == selectedSeason
+                    Spacer(modifier = Modifier.width(if (isNarrow) 18.dp else 34.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            fontSize = if (isNarrow) 24.sp else 34.sp,
+                            lineHeight = if (isNarrow) 28.sp else 38.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = (-0.8).sp,
+                            color = ShiopaStyle.TextPrimary,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (rating != null && rating > 0) {
+                                ScoreRing(value = rating * 10.0)
+                                Text(
+                                    text = "★ ${"%.1f".format(rating)}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ShiopaStyle.AccentGold
+                                )
+                            }
+                            if (year != null && year > 0) {
+                                Text(
+                                    text = "$year",
+                                    fontSize = 13.sp,
+                                    color = ShiopaStyle.TextSecondary
+                                )
+                            }
+                            if (duration != null && duration > 0) {
+                                Text(
+                                    text = if (duration >= 60) "${duration / 60}h ${duration % 60}m" else "${duration}m",
+                                    fontSize = 13.sp,
+                                    color = ShiopaStyle.TextSecondary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Tab strip
+                        Column {
+                            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                                val tabs = buildList {
+                                    add("Overview")
+                                    if (hasEpisodes) add("Episodes")
+                                }
+                                tabs.forEachIndexed { index, label ->
+                                    val selected = detailsTab == index
+                                    Column(
+                                        modifier = Modifier
+                                            .clickable { detailsTab = index }
+                                            .pointerHoverIcon(PointerIcon.Hand)
+                                            .padding(bottom = 10.dp)
+                                    ) {
+                                        Text(
+                                            text = if (index == 1) "$label (${episodes.size})" else label,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (selected) ShiopaStyle.TextPrimary else ShiopaStyle.TextSecondary
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
                                         Box(
                                             modifier = Modifier
-                                                .clip(ShiopaStyle.PillShape)
+                                                .width(if (index == 1) 120.dp else 54.dp)
+                                                .height(2.dp)
                                                 .background(
-                                                    if (isSelected) ShiopaStyle.AccentMain
-                                                    else ShiopaStyle.PillChipBackground
+                                                    if (selected) ShiopaStyle.AccentMain else Color.Transparent
+                                                )
+                                        )
+                                    }
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(ShiopaStyle.Divider)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        if (detailsTab == 0) {
+                            if (isNarrow) {
+                                Column {
+                                    OverviewProse(plot)
+                                    Spacer(modifier = Modifier.height(18.dp))
+                                    DetailsFacts(
+                                        rows = buildList {
+                                            add("Provider" to apiName)
+                                            item.type?.name?.let(::displayMediaType)?.let { add("Type" to it) }
+                                            if (year != null && year > 0) add("Release" to year.toString())
+                                            if (duration != null && duration > 0) add("Runtime" to "${duration} min")
+                                            if (availableSeasons.isNotEmpty()) add("Seasons" to availableSeasons.size.toString())
+                                            if (hasEpisodes) add("Episodes" to episodes.size.toString())
+                                        }
+                                    )
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        OverviewProse(plot)
+                                    }
+                                    Spacer(modifier = Modifier.width(30.dp))
+                                    DetailsFacts(
+                                        rows = buildList {
+                                            add("Provider" to apiName)
+                                            item.type?.name?.let(::displayMediaType)?.let { add("Type" to it) }
+                                            if (year != null && year > 0) add("Release" to year.toString())
+                                            if (duration != null && duration > 0) add("Runtime" to "${duration} min")
+                                            if (availableSeasons.isNotEmpty()) add("Seasons" to availableSeasons.size.toString())
+                                            if (hasEpisodes) add("Episodes" to episodes.size.toString())
+                                        },
+                                        modifier = Modifier.width(if (wideFacts) 300.dp else 240.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            if (availableSeasons.size > 1) {
+                                Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    for (seasonNum in availableSeasons) {
+                                        val selected = seasonNum == selectedSeason
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(ShiopaStyle.CornerMd)
+                                                .background(
+                                                    if (selected) ShiopaStyle.SurfaceHover else Color.Transparent
                                                 )
                                                 .border(
                                                     1.dp,
-                                                    if (isSelected) ShiopaStyle.AccentMain else ShiopaStyle.PillChipBorder,
-                                                    ShiopaStyle.PillShape
+                                                    if (selected) ShiopaStyle.GlassBorderHover else ShiopaStyle.GlassBorder,
+                                                    ShiopaStyle.CornerMd
                                                 )
                                                 .clickable { selectedSeason = seasonNum }
                                                 .pointerHoverIcon(PointerIcon.Hand)
-                                                .padding(horizontal = 16.dp, vertical = 7.dp)
+                                                .padding(horizontal = 14.dp, vertical = 8.dp)
                                         ) {
                                             Text(
                                                 text = "Season $seasonNum",
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                 fontSize = 12.5.sp,
-                                                color = if (isSelected) Color.White else ShiopaStyle.TextSecondary
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                color = if (selected) ShiopaStyle.TextPrimary else ShiopaStyle.TextSecondary
                                             )
                                         }
                                     }
                                 }
+                                Spacer(modifier = Modifier.height(14.dp))
                             }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        val filteredEpisodes = episodes.filter { it.season == null || it.season == selectedSeason }
-                        for (ep in filteredEpisodes) {
-                            EpisodeRowItem(
-                                episode = ep,
-                                onPlayClick = { startResolvingLinks(ep) }
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            val filteredEpisodes = episodes.filter { it.season == null || it.season == selectedSeason }
+                            for (ep in filteredEpisodes) {
+                                EpisodeRowItem(
+                                    episode = ep,
+                                    showDescription = !isNarrow,
+                                    onPlayClick = { startResolvingLinks(ep) }
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
                         }
                     }
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(56.dp))
-            }
+            item { Spacer(modifier = Modifier.height(56.dp)) }
         }
 
         // Cross-wired provider entry: same URL, conflicting titles. The page
@@ -1005,182 +1129,180 @@ fun MediaDetailsScreen(
     }
 }
 
+/** Small bordered fact chip used on the details backdrop. */
 @Composable
-private fun DetailsMetadataHeader(
-    title: String,
-    year: Int?,
-    rating: Double?,
-    duration: Int?,
-    apiName: String,
-    onPlayClick: () -> Unit,
-    bookmarkStatus: BookmarkStatus?,
-    onBookmarkChange: (BookmarkStatus?) -> Unit,
+private fun DetailChip(
+    text: String,
+    color: Color = ShiopaStyle.TextSecondary,
+    border: Color = ShiopaStyle.GlassBorderHover,
+    background: Color = Color(0x0AFFFFFF)
+) {
+    Box(
+        modifier = Modifier
+            .clip(ShiopaStyle.CornerSm)
+            .background(background)
+            .border(1.dp, border, ShiopaStyle.CornerSm)
+            .padding(horizontal = 9.dp, vertical = 3.dp)
+    ) {
+        Text(text = text, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = color)
+    }
+}
+
+/** Square secondary action used beside the poster (watchlist, sources). */
+@Composable
+private fun DetailIconAction(
+    glyph: String,
+    onClick: () -> Unit,
+    icon: ShiopaIcon? = null
+) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(ShiopaStyle.CornerMd)
+            .background(Color(0x14FFFFFF))
+            .border(1.dp, ShiopaStyle.GlassBorderHover, ShiopaStyle.CornerMd)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand),
+        contentAlignment = Alignment.Center
+    ) {
+        if (icon != null) {
+            ShiopaIcon(icon = icon, size = 19.dp, tint = ShiopaStyle.TextPrimary)
+        } else {
+            Text(text = glyph, fontSize = 15.sp, color = ShiopaStyle.TextPrimary)
+        }
+    }
+}
+
+/** Teal score ring with the 0-100 value in the middle. */
+@Composable
+private fun ScoreRing(value: Double) {
+    val fraction = (value / 100.0).coerceIn(0.0, 1.0).toFloat()
+    Box(
+        modifier = Modifier.size(54.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stroke = size.minDimension * 0.09f
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            drawArc(
+                color = Color.White.copy(alpha = 0.10f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke)
+            )
+            drawArc(
+                color = ShiopaStyle.AccentMain,
+                startAngle = -90f,
+                sweepAngle = 360f * fraction,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
+            )
+        }
+        Text(
+            text = (value * 10.0 / 10.0).toInt().toString(),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = ShiopaStyle.TextPrimary
+        )
+    }
+}
+
+/** Synopsis body used by the Overview tab. */
+@Composable
+private fun OverviewProse(plot: String?) {
+    Column {
+        Text(
+            text = "Overview",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.6.sp,
+            color = ShiopaStyle.TextMuted
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = plot?.takeIf { it.isNotBlank() } ?: "No synopsis was provided for this title.",
+            fontSize = 14.sp,
+            lineHeight = 24.sp,
+            color = Color(0xFFC3C9D8)
+        )
+    }
+}
+
+/** Right-hand facts card (real values only). */
+@Composable
+private fun DetailsFacts(
+    rows: List<Pair<String, String>>,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
+    if (rows.isEmpty()) return
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0x08FFFFFF))
+            .border(1.dp, ShiopaStyle.GlassBorder, RoundedCornerShape(18.dp))
+            .padding(18.dp)
+    ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.5.sp
-            ),
-            color = Color.White
+            text = "DETAILS",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.6.sp,
+            color = ShiopaStyle.TextMuted
         )
-
         Spacer(modifier = Modifier.height(12.dp))
-
-        // Real metadata badges only — rating (gold), year, duration, provider
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (rating != null && rating > 0) {
-                // Compact score dial: a filled ring reads faster than a bare
-                // number and keeps the row aligned with the text badges.
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(ShiopaStyle.AccentSoft)
-                        .border(2.dp, ShiopaStyle.AccentMain, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = (rating * 10).toInt().toString(),
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = ShiopaStyle.TextPrimary
-                    )
-                }
-                Text(
-                    text = "★ ${"%.1f".format(rating)}",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ShiopaStyle.AccentGold
-                )
-            }
-
-            if (year != null && year > 0) {
-                Text(text = "$year", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFD4D4E2))
-            }
-
-            if (duration != null && duration > 0) {
-                Text(text = "$duration min", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFD4D4E2))
-            }
-
-            // Provider pill (violet = provider identity)
-            Box(
-                modifier = Modifier
-                    .clip(ShiopaStyle.CornerSm)
-                    .background(ShiopaStyle.AccentPurple.copy(alpha = 0.14f))
-                    .border(1.dp, ShiopaStyle.AccentPurple.copy(alpha = 0.35f), ShiopaStyle.CornerSm)
-                    .padding(horizontal = 10.dp, vertical = 3.dp)
+        rows.forEach { (label, value) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = "● $apiName",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFFA78BFA)
+                    text = label,
+                    fontSize = 12.5.sp,
+                    color = ShiopaStyle.TextMuted,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Action Buttons Row
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // High-Contrast Solid White Action Pill
-            // Primary Play — main accent
-            Box(
-                modifier = Modifier
-                    .clip(ShiopaStyle.ControlShape)
-                    .background(ShiopaStyle.AccentGradient)
-                    .clickable { onPlayClick() }
-                    .pointerHoverIcon(PointerIcon.Hand)
-                    .padding(horizontal = ShiopaSpacing.Xl, vertical = 13.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("▶", fontSize = 14.sp, color = ShiopaStyle.TextOnAccent)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Play Now", color = ShiopaStyle.TextOnAccent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                }
-            }
-
-            // Watchlist Pill with Dropdown
-            var showBookmarkMenu by remember { mutableStateOf(false) }
-            Box {
-                Box(
-                    modifier = Modifier
-                        .clip(ShiopaStyle.ControlShape)
-                        .background(Color(0x1AFFFFFF))
-                        .border(1.dp, ShiopaStyle.GlassBorderHover, ShiopaStyle.ControlShape)
-                        .clickable { showBookmarkMenu = true }
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .padding(horizontal = 22.dp, vertical = 13.dp)
-                ) {
-                    Text(
-                        text = if (bookmarkStatus != null) "✓ ${bookmarkStatus.name.replace("_", " ")}" else "+ Watchlist",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = showBookmarkMenu,
-                    onDismissRequest = { showBookmarkMenu = false }
-                ) {
-                    for (status in BookmarkStatus.values()) {
-                        DropdownMenuItem(
-                            text = { Text(status.name.replace("_", " ")) },
-                            onClick = {
-                                onBookmarkChange(status)
-                                showBookmarkMenu = false
-                            }
-                        )
-                    }
-                    if (bookmarkStatus != null) {
-                        DropdownMenuItem(
-                            text = { Text("Remove from List", color = MaterialTheme.colorScheme.error) },
-                            onClick = {
-                                onBookmarkChange(null)
-                                showBookmarkMenu = false
-                            }
-                        )
-                    }
-                }
+                Text(
+                    text = value,
+                    fontSize = 12.5.sp,
+                    color = Color(0xFFD5DAE7),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1.3f)
+                )
             }
         }
     }
 }
 
+/** Episode row: still with number badge, title, description, play affordance. */
 @Composable
 private fun EpisodeRowItem(
     episode: Episode,
-    onPlayClick: () -> Unit
+    onPlayClick: () -> Unit,
+    showDescription: Boolean = true
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(ShiopaStyle.CornerLg)
-            .background(ShiopaStyle.GlassSurface)
-            .border(1.dp, ShiopaStyle.GlassBorder, ShiopaStyle.CornerLg)
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onPlayClick() }
             .pointerHoverIcon(PointerIcon.Hand)
-            .padding(ShiopaSpacing.Md)
+            .padding(vertical = 6.dp, horizontal = 2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Episode Thumbnail
             Box(
                 modifier = Modifier
-                    .size(width = 120.dp, height = 70.dp)
-                    .clip(ShiopaStyle.CornerMd)
+                    .width(132.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(ShiopaStyle.SurfaceCard),
                 contentAlignment = Alignment.Center
             ) {
@@ -1194,36 +1316,59 @@ private fun EpisodeRowItem(
                 }
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
-                        .background(Color.Black.copy(alpha = 0.65f), CircleShape)
-                        .border(1.dp, Color(0x40FFFFFF), CircleShape),
-                    contentAlignment = Alignment.Center
+                        .align(Alignment.TopStart)
+                        .padding(7.dp)
+                        .clip(ShiopaStyle.CornerSm)
+                        .background(Color(0xD10A0D15))
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
-                    Text("▶", color = Color.White, fontSize = 11.sp)
+                    Text(
+                        text = episode.episode?.let { "E$it" } ?: "EP",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ShiopaStyle.TextPrimary
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.width(ShiopaSpacing.Lg))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${episode.episode?.let { "Episode $it: " } ?: ""}${episode.name ?: "Untitled Episode"}",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    text = buildString {
+                        episode.episode?.let { append("$it. ") }
+                        append(episode.name ?: "Untitled Episode")
+                    },
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ShiopaStyle.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!episode.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                if (showDescription && !episode.description.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = episode.description!!,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ShiopaStyle.TextSecondary,
+                        fontSize = 12.sp,
+                        color = ShiopaStyle.TextMuted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        lineHeight = 18.sp
+                        lineHeight = 17.sp
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x14FFFFFF))
+                    .border(1.dp, ShiopaStyle.GlassBorderHover, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("▶", fontSize = 11.sp, color = ShiopaStyle.TextPrimary)
             }
         }
     }

@@ -36,9 +36,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lagradost.cloudstream4.ui.theme.ShiopaSpacing
 import com.lagradost.cloudstream4.ui.theme.ShiopaStyle
 import com.lagradost.cloudstream4.ui.theme.ShiopaType
@@ -90,7 +92,7 @@ fun ContentRail(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = ShiopaType.Title,
+                    style = ShiopaType.Title.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
                     color = ShiopaStyle.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

@@ -204,19 +204,20 @@ fun ShiopaFilterChip(
     val hovered by source.collectIsHoveredAsState()
     val focused by source.collectIsFocusedAsState()
 
+    // Preview chip: a quiet outline when idle, a light solid pill when chosen.
     val background by animateColorAsState(
         targetValue = when {
-            selected -> ShiopaStyle.AccentSoft
-            hovered || focused -> ShiopaStyle.SurfaceHover
-            else -> ShiopaStyle.SurfaceCard
+            selected -> Color(0xFFE9EDF5)
+            hovered || focused -> Color(0x0FFFFFFF)
+            else -> Color(0x08FFFFFF)
         },
         animationSpec = androidx.compose.animation.core.tween(120),
         label = "chip-background"
     )
     val borderColor by animateColorAsState(
         targetValue = when {
+            selected -> Color.Transparent
             focused -> ShiopaStyle.AccentMain
-            selected -> ShiopaStyle.AccentMain.copy(alpha = 0.7f)
             hovered -> ShiopaStyle.GlassBorderHover
             else -> ShiopaStyle.GlassBorder
         },
@@ -226,7 +227,7 @@ fun ShiopaFilterChip(
 
     Box(
         modifier = modifier
-            .height(32.dp)
+            .height(34.dp)
             .clip(ShiopaStyle.PillShape)
             .background(background)
             .border(1.dp, borderColor, ShiopaStyle.PillShape)
@@ -242,9 +243,9 @@ fun ShiopaFilterChip(
     ) {
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) ShiopaStyle.TextPrimary else ShiopaStyle.TextSecondary,
+            color = if (selected) Color(0xFF051014) else ShiopaStyle.TextSecondary,
             maxLines = 1
         )
     }

@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -376,9 +377,9 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         val heroHeight = when {
             maxHeight < 620.dp -> 272.dp
             maxHeight < 700.dp -> 320.dp
-            maxWidth < 1080.dp -> 320.dp
-            maxWidth < 1420.dp -> 360.dp
-            else -> 392.dp
+            maxWidth < 1080.dp -> 330.dp
+            maxWidth < 1420.dp -> 400.dp
+            else -> 430.dp
         }
 
         // Provider selector interaction lives here so it keeps its state even
@@ -773,15 +774,15 @@ private fun FeaturedHero(
     }
     val rating = item.score?.toDouble(10)
     val typeName = item.type?.name?.let(::displayMediaType)
-    val titleSize = if (compact) 32.sp else 44.sp
+    val titleSize = if (compact) 32.sp else 60.sp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(ShiopaStyle.CornerXl)
+            .clip(RoundedCornerShape(24.dp))
             .background(ShiopaStyle.SurfaceCard)
-            .border(1.dp, ShiopaStyle.GlassBorder, ShiopaStyle.CornerXl)
+            .border(1.dp, ShiopaStyle.GlassBorder, RoundedCornerShape(24.dp))
             .hoverable(heroInteraction)
     ) {
         AnimatedContent(
@@ -834,9 +835,9 @@ private fun FeaturedHero(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(
-                            start = if (compact) ShiopaSpacing.Xl else ShiopaSpacing.Xxl,
+                            start = if (compact) ShiopaSpacing.Xl else 44.dp,
                             end = ShiopaSpacing.Xl,
-                            bottom = if (compact) ShiopaSpacing.Xl else ShiopaSpacing.Xxl
+                            bottom = if (compact) ShiopaSpacing.Xl else 40.dp
                         )
                         .widthIn(max = 680.dp)
                         .fillMaxWidth(0.68f)
@@ -875,7 +876,7 @@ private fun FeaturedHero(
                     Text(
                         text = current.name,
                         fontSize = titleSize,
-                        lineHeight = if (compact) 38.sp else 50.sp,
+                        lineHeight = if (compact) 38.sp else 62.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.4).sp,
                         color = ShiopaStyle.TextPrimary,
@@ -887,39 +888,43 @@ private fun FeaturedHero(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        val meta = buildList {
-                            if (rating != null && rating > 0) {
-                                add("★ ${"%.1f".format(rating)}" to ShiopaStyle.AccentGold)
-                            }
-                            if (year != null && year > 0) {
-                                add(year.toString() to ShiopaStyle.TextSecondary)
-                            }
-                            if (!typeName.isNullOrBlank()) {
-                                add(typeName to ShiopaStyle.TextSecondary)
-                            }
-                            if (current.apiName.isNotBlank()) {
-                                add("via ${current.apiName}" to ShiopaStyle.TextSecondary)
-                            }
+                        if (rating != null && rating > 0) {
+                            Text(
+                                text = "★ ${"%.1f".format(rating)}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ShiopaStyle.AccentGold
+                            )
                         }
-                        meta.forEachIndexed { index, entry ->
-                            if (index > 0) {
+                        if (year != null && year > 0) {
+                            Text(
+                                text = year.toString(),
+                                fontSize = 13.sp,
+                                color = ShiopaStyle.TextSecondary
+                            )
+                        }
+                        if (!typeName.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(ShiopaStyle.CornerSm)
+                                    .background(Color(0x0AFFFFFF))
+                                    .border(1.dp, ShiopaStyle.GlassBorderHover, ShiopaStyle.CornerSm)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
                                 Text(
-                                    text = "·",
-                                    fontSize = 11.sp,
-                                    color = ShiopaStyle.TextMuted
+                                    text = typeName,
+                                    fontSize = 11.5.sp,
+                                    color = Color(0xFFCDD3E2)
                                 )
                             }
+                        }
+                        if (current.apiName.isNotBlank()) {
                             Text(
-                                text = entry.first,
-                                fontSize = 12.5.sp,
-                                fontWeight = if (entry.second == ShiopaStyle.AccentGold) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                color = entry.second,
+                                text = "via ${current.apiName}",
+                                fontSize = 12.sp,
+                                color = ShiopaStyle.TextMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

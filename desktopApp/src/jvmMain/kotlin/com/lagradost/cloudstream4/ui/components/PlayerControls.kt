@@ -441,13 +441,18 @@ fun PlayerControlBar(
         val compact = maxWidth < 720.dp
         val iconOnly = maxWidth < 640.dp
 
+        // A floating bar, not a boxed panel: the video gradient behind it
+        // already separates the controls, as in the design preview.
         Surface(
-            color = Color.Black.copy(alpha = 0.62f),
+            color = Color.Transparent,
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp)
+            ) {
                 PlayerSeekBar(
                     progress = positionFraction,
                     accent = accent,
@@ -456,7 +461,7 @@ fun PlayerControlBar(
                     onCommit = onSeekCommit
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -502,15 +507,27 @@ fun PlayerControlBar(
                             )
                         }
                         Spacer(modifier = Modifier.width(if (compact) 8.dp else 12.dp))
-                        Text(
-                            text = if (compact) currentLabel else "$currentLabel / $durationLabel",
-                            color = Color.White.copy(alpha = 0.88f),
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f, fill = false)
-                        )
+                        ) {
+                            Text(
+                                text = currentLabel,
+                                color = Color.White,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                            if (!compact) {
+                                Text(
+                                    text = " / $durationLabel",
+                                    color = Color.White.copy(alpha = 0.55f),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))

@@ -1,14 +1,18 @@
 package com.lagradost.cloudstream4.ui.shell
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream4.core.AppSettings
@@ -27,6 +31,42 @@ import com.lagradost.cloudstream4.ui.screens.SearchScreen
 import com.lagradost.cloudstream4.ui.screens.SettingsScreen
 import com.lagradost.cloudstream4.ui.theme.AnimeAuraBackdrop
 import com.lagradost.cloudstream4.ui.theme.ShiopaStyle
+
+/** One player call used by both the in-page card and true fullscreen. */
+@Composable
+private fun PlayerRoute(
+    dest: NavDestination.Player,
+    isFullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
+    onForceExitFullscreen: () -> Unit,
+    onPlayerBack: () -> Unit
+) {
+    PlayerScreen(
+        url = dest.url,
+        title = dest.title,
+        episodeTitle = dest.episodeTitle,
+        mediaUrl = dest.mediaUrl,
+        apiName = dest.apiName,
+        episodeIndex = dest.episodeIndex,
+        seasonIndex = dest.seasonIndex,
+        startPositionMs = dest.startPositionMs,
+        posterUrl = dest.posterUrl,
+        sources = dest.sources,
+        mediaHeaders = dest.mediaHeaders,
+        tvTypeName = dest.tvTypeName,
+        year = dest.year,
+        malId = dest.malId,
+        tmdbId = dest.tmdbId,
+        imdbId = dest.imdbId,
+        absoluteEpisodeIndex = dest.absoluteEpisodeIndex,
+        hasNextEpisode = dest.hasNextEpisode,
+        isFullscreen = isFullscreen,
+        autoHideControls = isFullscreen,
+        onToggleFullscreen = onToggleFullscreen,
+        onForceExitFullscreen = onForceExitFullscreen,
+        onPlayerBack = onPlayerBack
+    )
+}
 
 @Composable
 fun DesktopShell(
@@ -49,30 +89,14 @@ fun DesktopShell(
         }
     }
 
-    // If currently in Player destination, render full-window player without
-    // shell chrome. Playback/fullscreen behavior is unchanged.
-    if (currentDest is NavDestination.Player) {
+    // True fullscreen still takes the whole window. Windowed playback now
+    // lives inside the normal page (rail, top bar, rounded video card) as in
+    // the design preview, so the app never jumps to a bare black window.
+    if (currentDest is NavDestination.Player && isFullscreen) {
         Box(modifier = modifier.fillMaxSize()) {
-            PlayerScreen(
-                url = currentDest.url,
-                title = currentDest.title,
-                episodeTitle = currentDest.episodeTitle,
-                mediaUrl = currentDest.mediaUrl,
-                apiName = currentDest.apiName,
-                episodeIndex = currentDest.episodeIndex,
-                seasonIndex = currentDest.seasonIndex,
-                startPositionMs = currentDest.startPositionMs,
-                posterUrl = currentDest.posterUrl,
-                sources = currentDest.sources,
-                mediaHeaders = currentDest.mediaHeaders,
-                tvTypeName = currentDest.tvTypeName,
-                year = currentDest.year,
-                malId = currentDest.malId,
-                tmdbId = currentDest.tmdbId,
-                imdbId = currentDest.imdbId,
-                absoluteEpisodeIndex = currentDest.absoluteEpisodeIndex,
-                hasNextEpisode = currentDest.hasNextEpisode,
-                isFullscreen = isFullscreen,
+            PlayerRoute(
+                dest = currentDest,
+                isFullscreen = true,
                 onToggleFullscreen = onToggleFullscreen,
                 onForceExitFullscreen = onForceExitFullscreen,
                 onPlayerBack = onPlayerBack
@@ -132,7 +156,21 @@ fun DesktopShell(
                                 currentSettings = settings,
                                 onSettingsChanged = onSettingsChanged
                             )
-                            is NavDestination.Player -> { /* handled above */ }
+                            is NavDestination.Player -> Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 22.dp, vertical = 18.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .border(1.dp, ShiopaStyle.GlassBorder, RoundedCornerShape(22.dp))
+                            ) {
+                                PlayerRoute(
+                                    dest = currentDest,
+                                    isFullscreen = false,
+                                    onToggleFullscreen = onToggleFullscreen,
+                                    onForceExitFullscreen = onForceExitFullscreen,
+                                    onPlayerBack = onPlayerBack
+                                )
+                            }
                         }
 
                         ToastHost()

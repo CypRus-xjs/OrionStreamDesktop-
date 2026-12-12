@@ -417,7 +417,7 @@ fun MediaDetailsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isNarrow) 210.dp else 300.dp)
+                        .height(if (isNarrow) 220.dp else 340.dp)
                 ) {
                     if (!poster.isNullOrBlank()) {
                         AsyncImage(
@@ -490,7 +490,7 @@ fun MediaDetailsScreen(
                         .padding(start = pageInset, end = pageInset, top = 18.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Column(modifier = Modifier.width(if (isNarrow) 132.dp else 224.dp)) {
+                    Column(modifier = Modifier.width(if (isNarrow) 132.dp else 300.dp)) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -616,8 +616,8 @@ fun MediaDetailsScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
-                            fontSize = if (isNarrow) 24.sp else 34.sp,
-                            lineHeight = if (isNarrow) 28.sp else 38.sp,
+                            fontSize = if (isNarrow) 24.sp else 46.sp,
+                            lineHeight = if (isNarrow) 28.sp else 50.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = (-0.8).sp,
                             color = ShiopaStyle.TextPrimary,
@@ -740,7 +740,7 @@ fun MediaDetailsScreen(
                                             if (availableSeasons.isNotEmpty()) add("Seasons" to availableSeasons.size.toString())
                                             if (hasEpisodes) add("Episodes" to episodes.size.toString())
                                         },
-                                        modifier = Modifier.width(if (wideFacts) 300.dp else 240.dp)
+                                        modifier = Modifier.width(if (wideFacts) 320.dp else 240.dp)
                                     )
                                 }
                             }
@@ -1297,10 +1297,10 @@ private fun EpisodeRowItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable { onPlayClick() }
             .pointerHoverIcon(PointerIcon.Hand)
-            .padding(vertical = 3.dp, horizontal = 2.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1308,7 +1308,7 @@ private fun EpisodeRowItem(
         ) {
             Box(
                 modifier = Modifier
-                    .width(120.dp)
+                    .width(150.dp)
                     .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(11.dp))
                     .background(ShiopaStyle.SurfaceCard),
@@ -1347,7 +1347,7 @@ private fun EpisodeRowItem(
                         episode.episode?.let { append("$it. ") }
                         append(episode.name ?: "Untitled Episode")
                     },
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = ShiopaStyle.TextPrimary,
                     maxLines = 1,
@@ -1357,11 +1357,11 @@ private fun EpisodeRowItem(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = episode.description!!,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = ShiopaStyle.TextMuted,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        lineHeight = 15.sp
+                        lineHeight = 17.sp
                     )
                 }
             }

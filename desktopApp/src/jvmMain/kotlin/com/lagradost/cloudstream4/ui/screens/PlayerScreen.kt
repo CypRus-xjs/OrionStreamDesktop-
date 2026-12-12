@@ -165,6 +165,8 @@ fun PlayerScreen(
     absoluteEpisodeIndex: Int? = null,
     hasNextEpisode: Boolean = false,
     isFullscreen: Boolean = false,
+    /** False keeps the page-embedded player's bar on screen. */
+    autoHideControls: Boolean = true,
     onToggleFullscreen: () -> Unit = {},
     onForceExitFullscreen: () -> Unit = {},
     onPlayerBack: () -> Unit = {},
@@ -500,7 +502,9 @@ fun PlayerScreen(
         speedOrResizeMenuOpen, showSourceDialog
     ) {
         val menuOpen = showAudioDialog || showSubtitleDialog || speedOrResizeMenuOpen || showSourceDialog
-        if (controlsVisible && DesktopPlayer.isPlaying && !DesktopPlayer.isBuffering && !menuOpen) {
+        if (autoHideControls && controlsVisible && DesktopPlayer.isPlaying &&
+            !DesktopPlayer.isBuffering && !menuOpen
+        ) {
             delay(1800)
             controlsVisible = false
         }
@@ -743,7 +747,8 @@ fun PlayerScreen(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     color = Color.White
                                 ),
                                 maxLines = 1,
@@ -764,6 +769,7 @@ fun PlayerScreen(
                                 Text(
                                     text = episodeLine,
                                     style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = 11.5.sp,
                                         color = Color.White.copy(alpha = 0.72f)
                                     ),
                                     maxLines = 1,
@@ -854,7 +860,7 @@ fun PlayerScreen(
                                 listOf(Color.Transparent, Color.Black.copy(alpha = 0.94f))
                             )
                         )
-                        .padding(horizontal = if (isFullscreen) 40.dp else 20.dp, vertical = 10.dp)
+                        .padding(horizontal = if (isFullscreen) 40.dp else 22.dp, vertical = 12.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
                         // Seek Bar: click jumps, drag scrubs with a live preview,

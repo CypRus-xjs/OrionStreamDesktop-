@@ -106,18 +106,18 @@ fun MediaCard(
         if (rank != null) {
             Text(
                 text = rank.toString(),
-                fontSize = 46.sp,
-                lineHeight = 46.sp,
+                fontSize = 56.sp,
+                lineHeight = 52.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = (-2).sp,
+                letterSpacing = (-3).sp,
                 color = if (active) {
-                    ShiopaStyle.TextPrimary.copy(alpha = 0.42f)
+                    ShiopaStyle.TextPrimary.copy(alpha = 0.45f)
                 } else {
-                    ShiopaStyle.TextPrimary.copy(alpha = 0.20f)
+                    ShiopaStyle.TextPrimary.copy(alpha = 0.22f)
                 },
                 modifier = Modifier
-                    .width(30.dp)
-                    .padding(bottom = 4.dp)
+                    .width(34.dp)
+                    .padding(bottom = 6.dp)
             )
         }
         Box(
@@ -187,13 +187,13 @@ fun MediaCard(
                         .size(40.dp)
                         .align(Alignment.Center)
                         .clip(CircleShape)
-                        .background(ShiopaStyle.AccentMain),
+                        .background(ShiopaStyle.AccentGradient),
                     contentAlignment = Alignment.Center
                 ) {
                     ShiopaIcon(
                         icon = ShiopaIcon.Play,
                         size = 14.dp,
-                        tint = Color.White,
+                        tint = ShiopaStyle.TextOnAccent,
                         strokeWidth = 0.dp,
                         modifier = Modifier.padding(start = 2.dp)
                     )

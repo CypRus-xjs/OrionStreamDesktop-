@@ -1082,7 +1082,7 @@ fun PlayerScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 16.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color(0x0AFFFFFF))
                 .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))

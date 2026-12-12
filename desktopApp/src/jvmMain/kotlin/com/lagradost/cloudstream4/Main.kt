@@ -230,7 +230,11 @@ fun main() {
         state = windowState,
         title = "OrionStream",
         icon = painterResource(Res.drawable.orion_icon),
-        onKeyEvent = { keyEvent ->
+        // Preview, not plain key events: a focused child (a bar button, a
+        // slider, the episode list) would otherwise eat the arrow keys before
+        // the player shortcuts see them. Only the mapped keys are consumed;
+        // everything else still reaches the child.
+        onPreviewKeyEvent = { keyEvent ->
             if (keyEvent.type == KeyEventType.KeyDown) {
                 when {
                     // Global Search Shortcut: Ctrl+K or Cmd+K

@@ -659,6 +659,7 @@ fun MediaDetailsScreen(
                         Spacer(modifier = Modifier.height(18.dp))
 
                         // Tab strip
+                        val tabDensity = LocalDensity.current
                         Column {
                             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                                 val tabs = buildList {
@@ -667,22 +668,29 @@ fun MediaDetailsScreen(
                                 }
                                 tabs.forEachIndexed { index, label ->
                                     val selected = detailsTab == index
+                                    // The underline is measured from the label itself, so
+                                    // it always spans exactly the tab text.
+                                    var labelWidth by remember(index) { mutableStateOf(0.dp) }
                                     Column(
                                         modifier = Modifier
                                             .clickable { detailsTab = index }
                                             .pointerHoverIcon(PointerIcon.Hand)
-                                            .padding(bottom = 10.dp)
+                                            .padding(bottom = 10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Text(
                                             text = if (index == 1) "$label (${episodes.size})" else label,
                                             fontSize = 13.5.sp,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (selected) ShiopaStyle.TextPrimary else ShiopaStyle.TextSecondary
+                                            color = if (selected) ShiopaStyle.TextPrimary else ShiopaStyle.TextSecondary,
+                                            modifier = Modifier.onSizeChanged {
+                                                labelWidth = with(tabDensity) { it.width.toDp() }
+                                            }
                                         )
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Box(
                                             modifier = Modifier
-                                                .width(if (index == 1) 120.dp else 54.dp)
+                                                .width(labelWidth)
                                                 .height(2.dp)
                                                 .background(
                                                     if (selected) ShiopaStyle.AccentMain else Color.Transparent
@@ -771,13 +779,13 @@ fun MediaDetailsScreen(
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
                             val filteredEpisodes = episodes.filter { it.season == null || it.season == selectedSeason }
+                            Spacer(modifier = Modifier.height(2.dp))
                             for (ep in filteredEpisodes) {
                                 EpisodeRowItem(
                                     episode = ep,
                                     showDescription = !isNarrow,
                                     onPlayClick = { startResolvingLinks(ep) }
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
                             }
                         }
                     }
@@ -1289,10 +1297,10 @@ private fun EpisodeRowItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable { onPlayClick() }
             .pointerHoverIcon(PointerIcon.Hand)
-            .padding(vertical = 6.dp, horizontal = 2.dp)
+            .padding(vertical = 3.dp, horizontal = 2.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1300,7 +1308,7 @@ private fun EpisodeRowItem(
         ) {
             Box(
                 modifier = Modifier
-                    .width(132.dp)
+                    .width(120.dp)
                     .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(11.dp))
                     .background(ShiopaStyle.SurfaceCard),
@@ -1317,7 +1325,7 @@ private fun EpisodeRowItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(7.dp)
+                        .padding(6.dp)
                         .clip(ShiopaStyle.CornerSm)
                         .background(Color(0xD10A0D15))
                         .padding(horizontal = 7.dp, vertical = 2.dp)
@@ -1331,7 +1339,7 @@ private fun EpisodeRowItem(
                 }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -1339,30 +1347,30 @@ private fun EpisodeRowItem(
                         episode.episode?.let { append("$it. ") }
                         append(episode.name ?: "Untitled Episode")
                     },
-                    fontSize = 13.5.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = ShiopaStyle.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (showDescription && !episode.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = episode.description!!,
-                        fontSize = 12.sp,
+                        fontSize = 11.5.sp,
                         color = ShiopaStyle.TextMuted,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        lineHeight = 17.sp
+                        lineHeight = 15.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(Color(0x14FFFFFF))
                     .border(1.dp, ShiopaStyle.GlassBorderHover, CircleShape),

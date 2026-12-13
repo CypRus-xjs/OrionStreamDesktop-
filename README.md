@@ -5,16 +5,16 @@
 <h3 align="center">Movies, series and anime on Windows, with the extensions you choose.</h3>
 
 <p align="center">
-  <a href="https://github.com/CypRus-xjs/CloudStreamDesktop/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/CypRus-xjs/CloudStreamDesktop?color=e53935&label=latest%20build"></a>
+  <a href="https://github.com/CypRus-xjs/OrionStreamDesktop-/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/CypRus-xjs/OrionStreamDesktop-?color=e53935&label=latest%20build"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4">
   <img alt="Built with Kotlin and Compose Multiplatform" src="https://img.shields.io/badge/Kotlin%20%2B%20Compose%20Multiplatform-7F52FF">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/CypRus-xjs/CloudStreamDesktop?color=3fb950"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/CypRus-xjs/OrionStreamDesktop-?color=3fb950"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/CypRus-xjs/CloudStreamDesktop/releases/latest/download/OrionStream.msi"><img alt="Download the Windows installer" src="https://img.shields.io/badge/Download%20for%20Windows-OrionStream.msi-e53935?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/CypRus-xjs/OrionStreamDesktop-/releases/latest/download/OrionStream.msi"><img alt="Download the Windows installer" src="https://img.shields.io/badge/Download%20for%20Windows-OrionStream.msi-e53935?style=for-the-badge&logo=windows11&logoColor=white"></a>
   &nbsp;
-  <a href="https://github.com/CypRus-xjs/CloudStreamDesktop/releases/latest/download/OrionStream.msi.sha256"><img alt="SHA-256 checksum" src="https://img.shields.io/badge/SHA--256-checksum-2b2d42?style=for-the-badge"></a>
+  <a href="https://github.com/CypRus-xjs/OrionStreamDesktop-/releases/latest/download/OrionStream.msi.sha256"><img alt="SHA-256 checksum" src="https://img.shields.io/badge/SHA--256-checksum-2b2d42?style=for-the-badge"></a>
 </p>
 
 > **Work in progress.** This Windows desktop application is under active development. Some features, including provider search, Continue Watching artwork, and high-quality HDR playback, still need further verification. Do not treat current builds as a stable release.
@@ -82,10 +82,10 @@ OrionStream is a Kotlin/Compose Multiplatform Windows application for watching m
 
 ## Download and install (Windows)
 
-The latest verified build is [OrionStream.msi](https://github.com/CypRus-xjs/CloudStreamDesktop/releases/latest/download/OrionStream.msi) (about 85 MB, currently 1.2.0). It is a development build, not a stable release. Every version is also listed under [Releases](https://github.com/CypRus-xjs/CloudStreamDesktop/releases).
+The latest verified build is [OrionStream.msi](https://github.com/CypRus-xjs/OrionStreamDesktop-/releases/latest/download/OrionStream.msi) (about 85 MB, currently 1.2.0). It is a development build, not a stable release. Every version is also listed under [Releases](https://github.com/CypRus-xjs/OrionStreamDesktop-/releases).
 
 1. Download the MSI from the link above.
-2. Optionally verify the download: run `Get-FileHash .\OrionStream.msi -Algorithm SHA256` in PowerShell and compare it with the digest in [OrionStream.msi.sha256](https://github.com/CypRus-xjs/CloudStreamDesktop/releases/latest/download/OrionStream.msi.sha256) (the hash is the part before `*`).
+2. Optionally verify the download: run `Get-FileHash .\OrionStream.msi -Algorithm SHA256` in PowerShell and compare it with the digest in [OrionStream.msi.sha256](https://github.com/CypRus-xjs/OrionStreamDesktop-/releases/latest/download/OrionStream.msi.sha256) (the hash is the part before `*`).
 3. Run the MSI. It is not code-signed, so SmartScreen may show "Windows protected your PC" — choose **More info**, then **Run anyway**.
 4. The install is per-user and needs no administrator rights. It defaults to `%LOCALAPPDATA%\OrionStream` and lets you choose another folder; it adds Start menu and desktop shortcuts.
 5. Launch **OrionStream** from the Start menu, then follow *First run* below.

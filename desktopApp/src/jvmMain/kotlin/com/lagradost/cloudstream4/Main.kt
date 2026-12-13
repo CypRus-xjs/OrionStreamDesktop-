@@ -243,18 +243,6 @@ fun main() {
                         true
                     }
 
-                    // Escape: Exit Fullscreen or Go Back
-                    keyEvent.key == Key.Escape -> {
-                        if (isFullscreen && exitFullscreen()) {
-                            true
-                        } else if (NavigationManager.canGoBack) {
-                            if (NavigationManager.currentDestination is NavDestination.Player) {
-                                leavePlayer()
-                            } else NavigationManager.goBack()
-                            true
-                        } else false
-                    }
-
                     // Spacebar: Play / Pause
                     keyEvent.key == Key.Spacebar && NavigationManager.currentDestination is NavDestination.Player -> {
                         DesktopPlayer.togglePlay()
@@ -299,6 +287,20 @@ fun main() {
 
                     else -> false
                 }
+            } else false
+        },
+        // Escape stays out of the preview pass, so a focused text field gets
+        // it first (to clear its text) and only an unhandled Escape goes back.
+        onKeyEvent = { keyEvent ->
+            if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.Escape) {
+                if (isFullscreen && exitFullscreen()) {
+                    true
+                } else if (NavigationManager.canGoBack) {
+                    if (NavigationManager.currentDestination is NavDestination.Player) {
+                        leavePlayer()
+                    } else NavigationManager.goBack()
+                    true
+                } else false
             } else false
         }
     ) {
